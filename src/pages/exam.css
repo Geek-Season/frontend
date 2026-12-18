@@ -1,0 +1,80 @@
+.ke-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:22px 0 }
+.ke-pair .panel { margin:0 }
+.ke-actions, .ke-head, .ke-main footer, .ke-inline { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.ke-actions { justify-content:space-between }
+.ke-actions strong { display:block; font-size:1.35em }
+.ke-chart { width:100%; max-height:160px }
+.ke-prep { max-width:620px; margin:6vh auto }
+.ke-prep h1 { margin-bottom:18px }
+.ke-highlight { color:var(--lime); font-size:1.3em }
+.ke-results table, .ke-grid table { border-collapse:collapse; text-align:center; font-size:13px; width:100%; background:var(--surface) }
+.ke-results :is(td,th), .ke-grid :is(td,th) { border:1px solid #394057; padding:4px; white-space:pre-line; overflow-wrap:anywhere }
+.ke-results th, .ke-grid th { background:var(--surface-2); font-weight:500 }
+.ke { position:fixed; inset:0; z-index:20; background:var(--bg); display:flex; flex-direction:column; font-size:16px }
+.ke-head, .ke-main footer { background:var(--surface); padding:12px 20px; font-size:14px; border-bottom:1px solid var(--border) }
+.ke-head .logo { margin-right:12px }
+.ke-time { font:700 19px var(--mono); margin-left:auto }
+.ke button:not(.btn) { border:1px solid transparent; border-radius:6px; background:var(--surface-2); color:inherit; font:inherit; cursor:pointer; padding:5px 10px }
+.ke button:not(.btn):hover { border-color:var(--lime) }
+.ke button:disabled { opacity:.4; cursor:default }
+.ke .error { padding:5px 12px }
+.ke-body, .ke-main, .ke-paper, .ke-body aside, .ke-body nav, .ke-grid { display:flex; flex:1; min-height:0; min-width:0 }
+.ke-main, .ke-body aside, .ke-body nav, .ke-grid { flex-direction:column }
+.ke-body aside { flex:0 0 100px; align-items:center; padding:14px 0; gap:8px; background:var(--surface); border-right:1px solid var(--border) }
+.ke small { color:#abb2c7 }
+.ke-body aside strong { font:500 22px var(--mono) }
+.ke-body aside button { width:46px; min-height:36px; font-size:14px }
+.ke-body nav { gap:7px; overflow:auto; scrollbar-width:none }
+.ke-body nav .ke-done { color:var(--lime); background:#263229 }
+.ke-body nav [aria-current] { background:var(--lime); color:var(--bg); font-weight:700 }
+.ke-paper { gap:18px; padding:22px 16px; overflow:auto }
+.ke-side { display:flex; align-items:center; position:relative }
+.ke-zoom { position:absolute; top:0; display:grid; gap:6px; left:6px; color:#b9cdec }
+.ke .ke-zoom button { display:flex; padding:1px; background:none }
+.ke .ke-paper .ke-arrow { align-self:center; font-size:24px; border-radius:50%; width:46px; height:46px; padding:0; border-color:#8795b4; background:transparent; flex-shrink:0 }
+.ke article { flex:1; overflow:auto; min-width:0; line-height:1.65; overflow-wrap:anywhere; padding:0 10px }
+.ke article h2 { font-size:1.18em; margin:0 0 12px }
+.ke article h2 small { margin-left:.5em; font-weight:400 }
+.ke-main footer { border-top:1px solid var(--border); min-height:68px; max-height:25vh; overflow:auto }
+.ke-inline, .ke-main footer > button { margin-left:auto }
+.ke-download { display:inline-flex; gap:7px; align-items:center; overflow-wrap:anywhere }
+.ke-download:hover { color:var(--ok) }
+.ke input, .ke textarea { color:var(--text); background:var(--bg); border:1px solid var(--border); padding:10px; font:15px var(--mono); border-radius:6px; max-width:100% }
+.ke-grid { flex:0 0 clamp(255px,27%,360px); background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; overflow:auto; gap:8px }
+.ke-grid table { table-layout:fixed }
+.ke-grid th:first-child { width:36px }
+.ke-grid td { padding:0 }
+.ke-grid input { width:100%; padding:6px 0; text-align:center; border:0; border-radius:0 }
+.ke-grid small[role] { margin-top:auto }
+.ke-grid .btn { padding:9px; font-size:14px; flex:auto }
+.ke-py { background:var(--surface); margin:0 16px 10px; border-radius:8px; padding:12px; max-height:42vh; overflow:auto; resize:vertical; font-size:14px }
+.ke-py strong { margin-right:auto; color:var(--lime); font:600 15px var(--mono) }
+.ke-editor { display:grid; grid-template-columns:210px minmax(0,1fr); gap:16px; margin-top:10px }
+.ke-editor input { display:block; width:100%; padding:5px; font:12px Inter,sans-serif }
+.ke-editor button { display:block; width:100%; text-align:left; overflow-wrap:anywhere; margin-top:5px }
+.ke-editor button[aria-pressed=true] { color:var(--lime) }
+.ke textarea { width:100%; min-height:130px; resize:vertical; line-height:1.5; tab-size:4 }
+.ke pre { margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.5 var(--mono) }
+@media(max-width:900px) {
+  .ke-body aside { flex-basis:68px }
+  .ke-body aside strong { font-size:16px }
+  .ke-paper { gap:6px; padding:10px 4px }
+  .ke-head { padding:8px; gap:6px }
+  .ke-head .muted { display:none }
+}
+@media(max-width:680px) {
+  .ke-pair { grid-template-columns:1fr }
+  .ke-head .btn, .ke .btn { padding:7px; font-size:12px }
+  .ke-head .logo { font-size:14px; margin:0 }
+  .ke-paper { display:grid; grid-template-columns:40px minmax(0,1fr) 40px; grid-template-rows:auto 1fr auto; align-items:start }
+  .ke-side { display:contents }
+  .ke-zoom { position:static; display:flex; grid-column:2; grid-row:1; justify-self:center }
+  .ke-paper article { grid-row:2; grid-column:1/-1; overflow:visible }
+  .ke .ke-paper .ke-arrow { width:36px; height:36px; grid-row:1; grid-column:1 }
+  .ke .ke-paper > .ke-arrow { grid-column:3 }
+  .ke-grid { grid-column:1/-1; overflow:visible }
+  .ke-editor { grid-template-columns:1fr }
+  .ke-inline { min-width:0; gap:4px }
+  .ke-main footer { padding:6px }
+  .ke-grid .ke-actions { gap:4px }
+}

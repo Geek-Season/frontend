@@ -21,46 +21,27 @@ export default function ExamResultPage() {
   if (!exam) return <p className="muted">Загрузка…</p>
   if (!exam.finished_at) return <Navigate to="/exam" replace /> // ещё идёт
 
-  const percent = Math.round((exam.primary_score / exam.max_score) * 100)
   const minutes = Math.max(1, Math.round((new Date(exam.finished_at) - new Date(exam.started_at)) / 60000))
-  const correct = exam.items.filter((i) => i.is_correct).length
-
   return (
     <section>
-      <div className="page-head">
-        <h1>Результат пробника</h1>
-        <p className="muted">
-          {new Date(exam.started_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
-          {' · '}решали {minutes} мин
-        </p>
+      <div className="ke-actions">
+        <h1>Результаты</h1>
+        <Link to="/exam" className="btn">К пробникам →</Link>
       </div>
-
-      <div className="tiles tiles--4">
-        <div className={`tile tile--score ${exam.passed ? 'is-passed' : 'is-failed'}`}>
-          <span className="tile__label">Тестовый балл{exam.test_score_approximate ? ' ≈' : ''}</span>
-          <span className="tile__value">{exam.test_score} <span className="tile__of">из 100</span></span>
-          <span className="tile__hint">
-            {exam.university_passed
-              ? '✓ выше порога для вузов (46)'
-              : exam.passed
-                ? '✓ порог 40 пройден · для вузов нужно 46'
-                : '✗ ниже порога 40'}
-          </span>
-        </div>
-        <div className="tile">
-          <span className="tile__label">Первичный балл</span>
-          <span className="tile__value">{exam.primary_score} <span className="tile__of">из {exam.max_score}</span></span>
-          <span className="tile__hint">{percent}% от максимума варианта</span>
-        </div>
-        <div className="tile">
-          <span className="tile__label">Верных ответов</span>
-          <span className="tile__value">{correct} <span className="tile__of">из {exam.items.length}</span></span>
-          <span className="tile__hint">без ответа: {exam.items.filter((i) => !i.answer).length}</span>
-        </div>
-        <div className="tile tile--actions">
-          <Link to="/exam" className="btn">Новый пробник</Link>
-          <Link to="/profile" className="btn btn--ghost">Что повторить</Link>
-        </div>
+      <p className="muted">{exam.variant_title || 'Случайный вариант'} · {new Date(exam.started_at).toLocaleDateString('ru-RU')} · {minutes} мин</p>
+      <div className="ke-actions panel">
+        <div>Тестовый балл<strong className="ke-highlight">{exam.test_score_approximate ? '≈' : ''}{exam.test_score} / 100</strong></div>
+        <div>Первичный балл<strong>{exam.primary_score} / {exam.max_score}</strong></div>
+        <div>Дано ответов<strong>{exam.answered} / {exam.items.length}</strong></div>
+      </div>
+      <div className="ke-pair ke-results">
+        {[exam.items.slice(0,18), exam.items.slice(18)].map((items,k) => items.length > 0 && <table key={k}>
+          <thead><tr><th>№</th><th>Балл</th><th>Ваш ответ</th><th>Верный ответ</th></tr></thead>
+          <tbody>{items.map(i => <tr key={i.position}>
+            <td>{i.exam_number}</td><td style={{color:i.is_correct?'var(--ok)':i.answer?'var(--bad)':'var(--muted)'}}>{i.is_correct ? i.points : 0}</td>
+            <td>{formatAnswer(i,i.answer)}</td><td>{formatAnswer(i,i.correct_answer)}</td>
+          </tr>)}</tbody>
+        </table>)}
       </div>
 
       {exam.calibrated_now && (
@@ -122,4 +103,9 @@ function cardCode(item) {
 // null означает архив; только отсутствие поля включает совместимость со старым API.
 function trainingCode(item) {
   return item.task_number === undefined ? cardCode(item) : item.task_number
+}
+
+function formatAnswer(item, text) {
+  if (!text) return '—'
+  return ['25', '27'].includes(item.exam_number) ? text.match(/\S+(?:\s+\S+)?/g)?.join('\n') : text
 }
