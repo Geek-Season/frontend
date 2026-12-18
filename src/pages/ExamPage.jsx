@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 
-import { finishExam, getMe, MAX_ANSWER_LENGTH, saveExamAnswer, startExam } from '../api.js'
-import { useAuth } from '../auth.jsx'
+import { Answer, Downloads, rowCount, Zoom } from '../components/ExamControls.jsx'
+import PythonEditor from '../components/PythonEditor.jsx'
+import './exam.css'
+import { finishExam, getMe, saveExamAnswer, startExam } from '../api.js'
+import { displayName, useAuth } from '../auth.jsx'
 import Markdown from '../components/Markdown.jsx'
 import { announceRankUp } from '../components/RankUp.jsx'
 import TaskMedia from '../components/TaskMedia.jsx'
-import { useCurrentExam, useExamHistory, useInvalidate } from '../queries.js'
+import { useCurrentExam, useExamHistory, useExamVariants, useInvalidate } from '../queries.js'
 
 // /exam — пробник: экран старта или идущий пробник.
 // Время считает сервер; страница только показывает отсчёт. Перезагрузка
@@ -32,6 +35,9 @@ function ExamStart({ onStarted }) {
   const { user } = useAuth()
   const entrance = !user.rank // ранга ещё нет — этот пробник входной: по нему определится первый ранг
   const history = useExamHistory().data ?? [] // из кэша; обновляется после каждого завершённого пробника
+  const catalog = useExamVariants()
+  const [choice, setChoice] = useState(null)
+  const minutes = catalog.data?.duration_minutes ?? 235
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState(null)
 
@@ -39,44 +45,52 @@ function ExamStart({ onStarted }) {
     setStarting(true)
     setError(null)
     try {
-      onStarted(await startExam())
+      onStarted(await startExam(choice))
     } catch (e) {
       setError(e.message)
       setStarting(false)
     }
   }
 
+  if (choice !== null) return <section className="ke-prep">
+    <h1>Подготовка</h1>
+    <div className="panel">
+      <strong className="ke-highlight">{choice || 'Случайный вариант'}</strong>
+      <p>{displayName(user)} · {Math.floor(minutes / 60)} ч {minutes % 60} мин</p>
+      <p>Таймер идёт без пауз. Если закрыть вкладку, можно вернуться и продолжить до окончания времени.</p>
+      <p>Засчитываются только ответы, сохранённые кнопкой. Их можно менять до конца экзамена. Когда время истечёт, работа завершится автоматически.</p>
+      <p>{entrance ? 'По результату первого пробника определится ваш ранг.' : 'Результат повлияет на рейтинг PTS.'}</p>
+      {error && <p className="error">{error}</p>}
+      <div className="ke-actions">
+        <button className="btn btn--ghost" disabled={starting} onClick={() => {setChoice(null); setError(null); catalog.refetch()}}>Назад</button>
+        <button className="btn" disabled={starting} onClick={begin}>{starting ? 'Собираем вариант…' : 'Начать экзамен →'}</button>
+      </div>
+    </div>
+  </section>
   return (
     <section>
-      <div className="page-head">
-        <h1>{entrance ? 'Входной пробник' : 'Пробный экзамен'}</h1>
-        <p className="muted">Вариант в формате ЕГЭ: по одной задаче на каждый номер из банка.</p>
-      </div>
-
-      {entrance && (
-        <div className="notice">
-          Это ваш первый пробник — как калибровка в Доте: по его результату определится ваш уровень
-          и первый ранг. Решайте честно и без подсказок: так ранг будет точным.
+      <h1>{entrance ? 'Входной пробник' : 'Пробный экзамен'}</h1>
+      <p className="muted">Информатика · до 27 заданий · {Math.floor(minutes/60)} ч {minutes%60} мин</p>
+      <div className="ke-pair">
+        <div className="panel">
+          <h2 className="panel__title">Случайный вариант</h2>
+          <p>По одной задаче на каждый доступный номер из банка GeekSeason.</p>
+          <button className="btn" onClick={() => setChoice('')}>Собрать вариант →</button>
         </div>
-      )}
-
-      <div className="panel exam-rules">
-        <ul>
-          <li>Время идёт на сервере: закрыть вкладку или перезагрузить страницу можно — таймер не остановится и не сбросится.</li>
-          <li>Ответы сохраняются сами, пока вы печатаете. Менять их можно до конца.</li>
-          <li>Правильные ответы и разбор — только после завершения.</li>
-          <li>Номера 26 и 27 стоят по 2 первичных балла, остальные — по 1. Итог переводится в тестовые баллы по шкале Рособрнадзора 2026 года (порог — 40, для вузов — 46).</li>
-          <li>Когда время выйдет, пробник завершится автоматически.</li>
-        </ul>
-        <button className="btn" onClick={begin} disabled={starting}>
-          {starting ? 'Собираем вариант…' : entrance ? 'Начать входной пробник' : 'Начать пробник'}
-        </button>
-        {error && <p className="error">{error}</p>}
+        <div className="panel">
+          <h2 className="panel__title">Готовые варианты</h2>
+          <div className="ke-actions">
+            {catalog.isLoading && 'Загрузка…'}
+            {catalog.error && <button className="btn btn--ghost" onClick={() => catalog.refetch()}>Повторить загрузку</button>}
+            {catalog.data?.variants.length === 0 && <span className="muted">В банке пока нет полных вариантов из одного источника.</span>}
+            {catalog.data?.variants.map(title => <button key={title} className="btn btn--ghost" onClick={() => setChoice(title)}>{title} →</button>)}
+          </div>
+        </div>
       </div>
-
       {history.length > 0 && (
         <div className="panel">
           <h2 className="panel__title">Мои пробники</h2>
+          {history.length > 1 && <HistoryChart history={history}/>}
           <ul className="recent">
             {history.map((h) => (
               <li key={h.id} className="recent__row exam-history__row">
@@ -84,7 +98,7 @@ function ExamStart({ onStarted }) {
                   {h.test_score_approximate ? '≈' : ''}{h.test_score}
                   <span className="muted small"> тест. · {h.primary_score}/{h.max_score} перв.</span>
                 </span>
-                <span className="muted small">{formatDateTime(h.started_at)}</span>
+                <span className="muted small">{h.variant_title ?? 'Случайный вариант'} · {formatDateTime(h.started_at)}</span>
                 <Link to={`/exam/${h.id}`} className="recent__task">Разбор →</Link>
               </li>
             ))}
@@ -93,6 +107,18 @@ function ExamStart({ onStarted }) {
       )}
     </section>
   )
+}
+
+function HistoryChart({history}) {
+  const points = history.slice(0, 10).reverse().map((h,i,a) => ({
+    x: 25 + i * 550 / (a.length - 1), y: 112 - h.test_score * 0.88, score: h.test_score, id: h.id,
+  }))
+  return <svg className="ke-chart" viewBox="0 0 600 125" role="img" aria-label="Последние пробники от старых к новым">
+    <path d="M25 35H575M25 75H575M25 112H575" stroke="var(--border)"/>
+    <polyline points={points.map(p => p.x+','+p.y).join(' ')} fill="none" stroke="var(--lime)" strokeWidth="2"/>
+    {points.map(p => <g key={p.id} fill="var(--lime)"><circle cx={p.x} cy={p.y} r="4"/>
+      <text x={p.x} y={p.y-9} textAnchor="middle">{p.score}</text></g>)}
+  </svg>
 }
 
 // ---------- Идущий пробник ----------
@@ -105,28 +131,34 @@ function ExamRun({ exam }) {
   const [answers, setAnswers] = useState(() =>
     Object.fromEntries(exam.items.map((i) => [i.position, i.answer ?? ''])),
   )
-  const [saveState, setSaveState] = useState({}) // position → saving | saved | error
-  const [confirming, setConfirming] = useState(false)
+  const [index, setIndex] = useState(-1)
+  const [drafts, setDrafts] = useState({})
+  const [zoom, setZoom] = useState(100)
+  const [python, setPython] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const [finishing, setFinishing] = useState(false)
-  const timers = useRef({})
   const finished = useRef(false)
 
   // Разница между часами сервера и компьютера — чтобы отсчёт не врал,
   // даже если часы на компьютере сбиты.
-  const offset = useRef(new Date(exam.server_now).getTime() - Date.now())
+  const [offset] = useState(() => new Date(exam.server_now).getTime() - Date.now())
   const deadline = new Date(exam.deadline_at).getTime()
-  const [left, setLeft] = useState(() => deadline - (Date.now() + offset.current))
+  const [left, setLeft] = useState(() => deadline - (Date.now() + offset))
 
   async function finish() {
     if (finished.current) return
     finished.current = true
     setFinishing(true)
-    Object.values(timers.current).forEach(clearTimeout)
+
     let result = null
     try {
       result = await finishExam(exam.id)
-    } catch {
-      // уже завершён сервером — результат всё равно доступен
+    } catch (e) {
+      finished.current = false
+      setFinishing(false)
+      setError(e.message)
+      return
     }
     // Результат кладём в кэш — страница разбора откроется без запроса; профиль, рейтинг,
     // историю и прогресс по номерам помечаем устаревшими.
@@ -148,7 +180,7 @@ function ExamRun({ exam }) {
   // Отсчёт: раз в секунду. Время вышло — завершаем.
   useEffect(() => {
     const tick = setInterval(() => {
-      const ms = deadline - (Date.now() + offset.current)
+      const ms = deadline - (Date.now() + offset)
       setLeft(ms)
       if (ms <= 0) {
         clearInterval(tick)
@@ -156,128 +188,105 @@ function ExamRun({ exam }) {
       }
     }, 1000)
     return () => clearInterval(tick)
-  }, [deadline])
+  }, [deadline, offset])
 
-  async function save(position, value) {
-    setSaveState((s) => ({ ...s, [position]: 'saving' }))
+  const item = exam.items[index]
+  const pos = item?.position
+  const rows = item && rowCount(item)
+  const saved = answers[pos] || ''
+  const parts = saved.split(/\s+/)
+  const cells = drafts[pos] ?? (rows ? Array.from({length: rows*2}, (_, i) => parts[i] || '') : [saved])
+  const answered = Object.values(answers).filter(Boolean).length
+  const nav = useRef(null)
+  useEffect(() => {
+    const scrollToActive = () => nav.current?.querySelector('[aria-current]')?.scrollIntoView({block: 'nearest'})
+    const observer = new ResizeObserver(scrollToActive)
+    observer.observe(nav.current)
+    scrollToActive()
+    return () => observer.disconnect()
+  }, [index])
+
+  async function save(value) {
+    setSaving(true)
+    setError('')
     try {
-      await saveExamAnswer(exam.id, position, value.trim())
-      setSaveState((s) => ({ ...s, [position]: 'saved' }))
+      const updated = await saveExamAnswer(exam.id, pos, value)
+      setAnswers(prev => ({...prev, [pos]: updated.answer || ''}))
+      setDrafts(prev => ({...prev, [pos]: undefined}))
     } catch (e) {
-      if (e.status === 409) return finish() // время вышло на сервере
-      setSaveState((s) => ({ ...s, [position]: 'error' }))
+      if (e.status === 409) return finish()
+      setError(e.message)
+    } finally {
+      setSaving(false)
     }
   }
 
-  // Автосохранение: через 0,7 с после того, как перестали печатать, или при уходе из поля.
-  function change(position, value) {
-    setAnswers((a) => ({ ...a, [position]: value }))
-    setSaveState((s) => ({ ...s, [position]: 'dirty' }))
-    clearTimeout(timers.current[position])
-    timers.current[position] = setTimeout(() => save(position, value), 700)
+  function go(next) {
+    if (saving || finishing) return
+    setError('')
+    setIndex(next)
   }
 
-  function blur(position) {
-    if (saveState[position] !== 'dirty') return
-    clearTimeout(timers.current[position])
-    save(position, answers[position])
-  }
-
-  const answered = Object.values(answers).filter((v) => v.trim()).length
-  const total = exam.items.length
-
-  return (
-    <section>
-      <div className="exam-bar">
-        <div>
-          <strong>Пробник</strong>
-          <span className="muted small"> · отвечено {answered} из {total}</span>
-        </div>
-        <div className={`timer ${left < 5 * 60 * 1000 ? 'timer--hurry' : ''}`} aria-live="off">
-          {formatLeft(left)}
-        </div>
-      </div>
-
-      <nav className="exam-nav" aria-label="Задания варианта">
-        {exam.items.map((i) => (
-          <a
-            key={i.position}
-            href={`#q${i.position}`}
-            className={`exam-nav__item ${answers[i.position].trim() ? 'is-answered' : ''}`}
-            title={i.title}
-          >
-            {i.exam_number}
-          </a>
-        ))}
-      </nav>
-
-      {exam.items.map((i) => (
-        <article key={i.position} id={`q${i.position}`} className="task exam-task">
-          <div className="task__meta">
-            <span className="exam-task__number">№ {i.exam_number}</span>
-            <span className="badge">{i.title}</span>
-            <span className="badge">{i.points === 2 ? '2 балла' : '1 балл'}</span>
+  const form = item && <Answer item={item} cells={cells} saved={saved} save={save}
+    change={value => { setError(''); setDrafts(prev => ({...prev, [pos]: value})) }}
+    busy={saving || finishing || left <= 0} />
+  const scroll = direction => nav.current.scrollBy({top: direction * nav.current.clientHeight * 0.8})
+  return <section className="ke">
+    <div className="ke-head">
+      <Link to="/" className="logo">Geek<span>Season</span></Link>
+      <span className="muted">{exam.variant_title || 'КИМ № ' + exam.id} · БР № {String(exam.id).padStart(13, '0')}</span>
+      <strong className="ke-time">{formatLeft(left)}</strong>
+      {item && <button className="btn btn--ghost" onClick={() => setPython(!python)} aria-expanded={python}>&lt;/&gt; Python</button>}
+      <button className="btn btn--ghost" disabled={saving || finishing} onClick={finish}>{finishing ? 'Проверяем…' : left <= 0 ? 'Показать результат' : 'Завершить досрочно'}</button>
+      <button aria-label="Инструкция" onClick={() => go(-1)}>?</button>
+      <Link aria-label="Свернуть" to="/">−</Link><Link aria-label="Закрыть" to="/">×</Link>
+    </div>
+    {error && <div role="alert" className="error">{error}</div>}
+    <div className="ke-body">
+      <aside>
+        <small>Ответы</small><strong>{answered}/{exam.items.length}</strong>
+        <button aria-label="Выше" onClick={() => scroll(-1)}>↑</button>
+        <nav ref={nav} aria-label="Задания варианта">
+          <button aria-current={!item || undefined} onClick={() => go(-1)}>ⓘ</button>
+          {exam.items.map((q,i) => <button key={q.position} aria-current={index === i || undefined}
+            aria-label={'Задание ' + q.exam_number + (answers[q.position] ? ', ответ сохранён' : '')}
+            className={answers[q.position] ? 'ke-done' : ''} onClick={() => go(i)}>{q.exam_number}</button>)}
+        </nav>
+        <button aria-label="Ниже" onClick={() => scroll(1)}>↓</button>
+      </aside>
+      <div className="ke-main">
+        <div className="ke-paper">
+          <div className="ke-side">
+            <Zoom change={step => setZoom(v => Math.max(70, Math.min(200, v + step*10)))}/>
+            <button className="ke-arrow" disabled={!item} aria-label="Назад" onClick={() => go(index-1)}>←</button>
           </div>
-          {i.question && i.exam_number !== '19' ? (
-            // 20 и 21 — к той же игре, что и 19: условие свёрнуто, чтобы не повторять его трижды.
-            <details className="exam-task__game">
-              <summary>Условие игры (из задания 19)</summary>
-              <Markdown className="task__statement" text={i.statement} />
-              <TaskMedia task={i} />
-            </details>
-          ) : (
-            <>
-              <Markdown className="task__statement" text={i.statement} />
-              <TaskMedia task={i} />
-            </>
-          )}
-          {i.question && <div className="part__question"><span className="part__number">{i.exam_number}</span><Markdown text={i.question} /></div>}
-          <div className="answer">
-            <label className="answer__label" htmlFor={`exam-${i.position}`}>Ответ</label>
-            <input
-              id={`exam-${i.position}`}
-              className="answer__input"
-              value={answers[i.position]}
-              onChange={(e) => change(i.position, e.target.value)}
-              onBlur={() => blur(i.position)}
-              maxLength={MAX_ANSWER_LENGTH}
-              autoComplete="off"
-              disabled={finishing}
-            />
-            <SaveMark state={saveState[i.position]} />
-          </div>
-        </article>
-      ))}
-
-      <div className="exam-finish">
-        {!confirming ? (
-          <button className="btn" onClick={() => setConfirming(true)} disabled={finishing}>
-            Завершить пробник
-          </button>
-        ) : (
-          <>
-            <p>
-              Завершить? {total - answered > 0 ? `Без ответа: ${total - answered}. ` : ''}
-              Изменить ответы будет нельзя.
-            </p>
-            <button className="btn" onClick={finish} disabled={finishing}>
-              {finishing ? 'Проверяем…' : 'Да, завершить'}
-            </button>
-            <button className="btn btn--ghost" onClick={() => setConfirming(false)} disabled={finishing}>
-              Продолжить решать
-            </button>
-          </>
-        )}
+          <article key={index} style={{fontSize: zoom+'%'}}>
+            {item ? <>
+              <h2>Задание {item.exam_number} <small>№{item.task_id}</small></h2>
+              <Markdown className="task__statement" text={item.statement}/>
+              <TaskMedia task={{...item, attachments: []}}/>
+              {item.question && <Markdown text={item.question}/>}
+            </> : <>
+              <h2>Общие указания</h2>
+              <p>В работе {exam.items.length} заданий. Выбирайте номер слева или переходите между заданиями стрелками.</p>
+              <p>Нажмите «Сохранить ответ», чтобы ответ попал в работу. Изменения без сохранения останутся в этой вкладке до перезагрузки. Чтобы удалить ответ, очистите поле и сохраните его снова.</p>
+              <p>Файлы доступны под условием задания и в редакторе Python. В таблицу можно вставить сразу несколько строк чисел.</p>
+              <h3>Условные обозначения</h3>
+              <p>Логические операции в порядке убывания приоритета</p>
+              <ol><li>¬A — отрицание</li><li>A ∧ B — конъюнкция (И)</li><li>A ∨ B — дизъюнкция (ИЛИ)</li><li>A → B — импликация</li><li>A ≡ B — равносильность</li></ol>
+              <p>1 означает истину, 0 — ложь. В одном Кбайте 1024 байта, в одном Мбайте 1024 Кбайта.</p>
+            </>}
+          </article>
+          {!!rows && form}
+          <button className="ke-arrow" disabled={index === exam.items.length-1} aria-label="Вперёд" onClick={() => go(index+1)}>→</button>
+        </div>
+        <PythonEditor item={item} visible={!!item && python} close={() => setPython(false)}/>
+        <footer>{item && <Downloads files={item.attachments}/>}{!rows && form}
+          {!item && <button className="btn" onClick={() => go(0)}>К заданиям →</button>}
+        </footer>
       </div>
-    </section>
-  )
-}
-
-function SaveMark({ state }) {
-  if (state === 'saving' || state === 'dirty') return <span className="save-mark muted small">сохраняю…</span>
-  if (state === 'saved') return <span className="save-mark save-mark--ok small">✓ сохранено</span>
-  if (state === 'error') return <span className="save-mark error small">не сохранилось — повторите</span>
-  return null
+    </div>
+  </section>
 }
 
 function formatLeft(ms) {
@@ -285,7 +294,7 @@ function formatLeft(ms) {
   const h = Math.floor(total / 3600)
   const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0')
   const s = String(total % 60).padStart(2, '0')
-  return `${h}:${m}:${s}`
+  return `${String(h).padStart(2, '0')}:${m}:${s}`
 }
 
 export function formatDateTime(iso) {

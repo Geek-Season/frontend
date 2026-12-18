@@ -283,8 +283,18 @@ export function getMyStats() {
 // ---------- Пробник ----------
 
 /** Начать пробник или получить уже идущий */
-export function startExam() {
-  return request('/exam/start', { method: 'POST' })
+export function startExam(variant) {
+  return request('/exam/start' + (variant ? '?variant=' + encodeURIComponent(variant) : ''), { method: 'POST' })
+}
+
+export function getExamVariants() {
+  return request('/exam/variants')
+}
+
+export async function readExamFile(file, signal) {
+  const response = await fetch(fileUrl(file), { signal })
+  if (!response.ok) throw new Error('Не удалось загрузить ' + file.name)
+  return response.arrayBuffer()
 }
 
 /** Идущий пробник или null, если его нет */
@@ -300,7 +310,7 @@ export function getExamHistory() {
   return request('/exam/history')
 }
 
-/** Автосохранение ответа; пустая строка стирает ответ */
+/** Сохранение ответа; пустая строка стирает ответ */
 export function saveExamAnswer(examId, position, answer) {
   return request(`/exam/${examId}/answers/${position}`, {
     method: 'PUT',

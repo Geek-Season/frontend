@@ -39,6 +39,7 @@ export const keys = {
   rating: (me, params) => ['rating', me, params],
   studentCard: (me, id) => ['rating', me, 'card', String(id)],
   site: () => ['site'],
+  examVariants: (me) => ['exam', me, 'variants'],
   examCurrent: (me) => ['exam', me, 'current'],
   examHistory: (me) => ['exam', me, 'history'],
   exam: (me, id) => ['exam', me, 'one', String(id)],
@@ -149,6 +150,11 @@ export function useSite() {
 }
 
 // ---------- Пробник ----------
+
+export function useExamVariants() {
+  const me = useMe()
+  return useQuery({ queryKey: keys.examVariants(me), queryFn: api.getExamVariants, staleTime: 0 })
+}
 
 export function useCurrentExam() {
   const me = useMe()
