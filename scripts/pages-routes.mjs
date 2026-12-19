@@ -20,7 +20,7 @@ const NUMBER_CODES = [
   ...Array.from({ length: 6 }, (_, i) => String(i + 22)),
 ]
 
-const ROUTES = ['tasks', 'login', 'profile', 'exam', 'homework', 'rating', 'admin', ...NUMBER_CODES.map((c) => `tasks/${c}`)]
+const ROUTES = ['tasks', 'login', 'profile', 'analytics', 'exam', 'homework', 'rating', 'admin', ...NUMBER_CODES.map((c) => `tasks/${c}`)]
 
 copyFileSync(join(DIST, 'index.html'), join(DIST, '404.html'))
 for (const route of ROUTES) {

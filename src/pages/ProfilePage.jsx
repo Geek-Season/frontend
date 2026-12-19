@@ -40,6 +40,7 @@ export default function ProfilePage() {
 
       <RankCard />
 
+      <p><Link to="/analytics" className="btn btn--ghost">Аналитика пробников и тренировки →</Link></p>
       {error && <p className="error">Не удалось загрузить статистику: {error}</p>}
       {!stats && !error && <p className="muted">Загрузка статистики…</p>}
       {stats && (stats.total_attempts === 0 ? <EmptyStats /> : <Stats stats={stats} />)}

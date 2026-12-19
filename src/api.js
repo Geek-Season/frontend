@@ -401,3 +401,12 @@ export function fileUrl(file) {
 export function getMyAchievements() {
   return request('/me/achievements')
 }
+
+export function getExamAnalytics(count, mode) {
+  const params = new URLSearchParams({ count, mode, limit: 20 })
+  return request(`/me/analytics/exams?${params}`)
+}
+
+export function getReviewTask(id) {
+  return request(`/tasks/${id}`)
+}

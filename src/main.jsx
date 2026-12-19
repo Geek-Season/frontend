@@ -14,6 +14,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import NumbersPage from './pages/NumbersPage.jsx'
 import NumberTasksPage from './pages/NumberTasksPage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
+import AnalyticsPage from './pages/AnalyticsPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 import RatingPage from './pages/RatingPage.jsx'
 import { queryClient } from './queryClient.js'
@@ -48,6 +49,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
             <Route path="/tasks/:code" element={<NumberTasksPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/exam" element={<ExamPage />} />
             <Route path="/exam/:id" element={<ExamResultPage />} />
             <Route path="/homework" element={<HomeworkListPage />} />
