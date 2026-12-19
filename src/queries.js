@@ -301,6 +301,13 @@ export function useInvalidate() {
   const queryClient = useQueryClient()
 
   return {
+    reviewChecked() {
+      for (const key of [keys.stats(me), keys.rank(me), keys.achievements(me), keys.numbers(me),
+        ['tasks', me], ['rating', me], ['exam', me, 'analytics']]) {
+        queryClient.invalidateQueries({ queryKey: key })
+      }
+    },
+
     /**
      * Ученик ответил на задачу на странице номера: статус задачи и «решено X из Y»
      * обновляем на месте (без перезагрузки списка), остальное — пометить устаревшим.
@@ -409,4 +416,22 @@ export function useInvalidate() {
       }
     },
   }
+}
+
+export function useExamAnalytics(count, mode) {
+  const me = useMe()
+  return useQuery({
+    queryKey: ['exam', me, 'analytics', count, mode],
+    queryFn: () => api.getExamAnalytics(count, mode),
+    staleTime: 0,
+  })
+}
+
+export function useReviewTask(id) {
+  const me = useMe()
+  return useQuery({
+    queryKey: ['review-task', me, id],
+    queryFn: () => api.getReviewTask(id),
+    staleTime: 0,
+  })
 }

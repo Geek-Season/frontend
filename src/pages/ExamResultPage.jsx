@@ -26,6 +26,7 @@ export default function ExamResultPage() {
     <section>
       <div className="ke-actions">
         <h1>Результаты</h1>
+        <Link to="/analytics">Аналитика пробников →</Link>
         <Link to="/exam" className="btn">К пробникам →</Link>
       </div>
       <p className="muted">{exam.variant_title || 'Случайный вариант'} · {new Date(exam.started_at).toLocaleDateString('ru-RU')} · {minutes} мин</p>
