@@ -64,7 +64,7 @@ export default function TaskCard({ task, position, onChecked }) {
   return (
     <article className={`task ${task.status === 'solved' ? 'task--solved' : ''}`}>
       <div className="task__meta">
-        <span className="task__pos">#{position}</span>
+        <span className="task__pos">{position == null ? `ЕГЭ №${task.exam_number}` : `#${position}`}</span>
         <span className={`badge badge--${task.source}`}>
           {task.source_label || SOURCE_LABELS[task.source]}
         </span>

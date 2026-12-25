@@ -31,6 +31,7 @@ export function useMe() {
 
 export const keys = {
   numbers: (me) => ['numbers', me],
+  task: (me, id) => ['tasks', me, 'by-id', id],
   tasksOf: (me, code) => ['tasks', me, code],
   tasks: (me, code, filters) => ['tasks', me, code, filters],
   stats: (me) => ['stats', me],
@@ -60,6 +61,17 @@ export const keys = {
 export function useNumbers() {
   const me = useMe()
   return useQuery({ queryKey: keys.numbers(me), queryFn: api.getNumbers, enabled: me !== null })
+}
+
+export function useTaskById(id) {
+  const me = useMe()
+  return useQuery({
+    queryKey: keys.task(me, id),
+    queryFn: ({ signal }) => api.getTask(id, signal),
+    enabled: me !== null && id !== null,
+    staleTime: 0,
+    retry: false,
+  })
 }
 
 /** Параметры списка задач номера — общие для страницы и для предзагрузки при наведении. */
@@ -301,7 +313,7 @@ export function useInvalidate() {
   const queryClient = useQueryClient()
 
   return {
-    reviewChecked() {
+    singleTaskChecked() {
       for (const key of [keys.stats(me), keys.rank(me), keys.achievements(me), keys.numbers(me),
         ['tasks', me], ['rating', me], ['exam', me, 'analytics']]) {
         queryClient.invalidateQueries({ queryKey: key })
@@ -336,6 +348,7 @@ export function useInvalidate() {
           })),
         }
       })
+      queryClient.invalidateQueries({ queryKey: keys.task(me, taskId) })
       if (me === 'guest') return // ответ гостя никуда не сохраняется
 
       if (firstSolve) {
@@ -423,15 +436,6 @@ export function useExamAnalytics(count, mode) {
   return useQuery({
     queryKey: ['exam', me, 'analytics', count, mode],
     queryFn: () => api.getExamAnalytics(count, mode),
-    staleTime: 0,
-  })
-}
-
-export function useReviewTask(id) {
-  const me = useMe()
-  return useQuery({
-    queryKey: ['review-task', me, id],
-    queryFn: () => api.getReviewTask(id),
     staleTime: 0,
   })
 }

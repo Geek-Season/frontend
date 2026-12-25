@@ -80,6 +80,10 @@ export function getNumbers() {
   return request('/numbers')
 }
 
+export function getTask(id, signal) {
+  return request(`/tasks/${id}`, { signal })
+}
+
 /** Прототипы номера: { number, total, items } */
 export function getNumberTasks(code, { source, progress, sort, limit = 20, offset = 0 } = {}) {
   const params = new URLSearchParams({ sort, limit, offset })
@@ -405,8 +409,4 @@ export function getMyAchievements() {
 export function getExamAnalytics(count, mode) {
   const params = new URLSearchParams({ count, mode, limit: 20 })
   return request(`/me/analytics/exams?${params}`)
-}
-
-export function getReviewTask(id) {
-  return request(`/tasks/${id}`)
 }
