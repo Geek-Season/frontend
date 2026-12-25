@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { useInvalidate, useReviewTask } from '../queries.js'
+import { useInvalidate, useTaskById } from '../queries.js'
 import TaskCard from './TaskCard.jsx'
 
 export default function ReviewSession({ tasks, onExit }) {
@@ -8,11 +8,11 @@ export default function ReviewSession({ tasks, onExit }) {
   const [solved, setSolved] = useState(new Set())
   const current = tasks[index]
   const invalidate = useInvalidate()
-  const query = useReviewTask(current.task_id)
+  const query = useTaskById(current.task_id)
   const last = index === tasks.length - 1
 
   function checked(id, correct) {
-    invalidate.reviewChecked()
+    invalidate.singleTaskChecked()
     if (correct) setSolved(previous => new Set(previous).add(id))
   }
 
