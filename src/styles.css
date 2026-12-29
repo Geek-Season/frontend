@@ -246,8 +246,6 @@ code { font-family: var(--mono); background: var(--surface-2); padding: 1px 6px;
 /* ---------- Пробник ---------- */
 .exam-rules ul { margin: 0 0 16px; padding-left: 20px; color: var(--muted); }
 .exam-rules li { margin-bottom: 6px; }
-.exam-history__row { grid-template-columns: minmax(170px, auto) 1fr auto; }
-.exam-history__score { font-family: var(--mono); font-weight: 700; }
 
 .exam-bar {
   position: sticky; top: 72px; z-index: 5;
@@ -906,4 +904,9 @@ button.nav__user.active { background: var(--surface-2); color: var(--text); }
 @media (max-width: 440px) {
   .header__inner { flex-wrap: wrap; row-gap: 6px; padding-top: 10px; padding-bottom: 8px; }
   .nav { width: 100%; justify-content: space-between; }
+}
+
+@media (max-width: 375px) {
+  .nav { flex-wrap: wrap; }
+  .nav__link { padding-inline: 3px; font-size: 12px; }
 }

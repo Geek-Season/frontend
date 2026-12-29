@@ -193,7 +193,7 @@ export function useExam(id) {
     queryKey: keys.exam(me, id),
     queryFn: () => api.getExam(id),
     enabled: me !== 'guest' && me !== null,
-    // Завершённый пробник уже не изменится — его можно не перезапрашивать вовсе.
+    // Прогресс повторения обновляется после верных ответов.
     staleTime: (query) => (query.state.data?.finished_at ? Infinity : 0),
   })
 }
@@ -312,10 +312,15 @@ export function useInvalidate() {
   const me = useMe()
   const queryClient = useQueryClient()
 
+  function refreshReview() {
+    queryClient.invalidateQueries({ queryKey: keys.examHistory(me) })
+    queryClient.invalidateQueries({ queryKey: ['exam', me, 'one'] })
+  }
+
   return {
     singleTaskChecked() {
       for (const key of [keys.stats(me), keys.rank(me), keys.achievements(me), keys.numbers(me),
-        ['tasks', me], ['rating', me], ['exam', me, 'analytics']]) {
+        ['tasks', me], ['rating', me], keys.examHistory(me), ['exam', me, 'one']]) {
         queryClient.invalidateQueries({ queryKey: key })
       }
     },
@@ -351,6 +356,9 @@ export function useInvalidate() {
       queryClient.invalidateQueries({ queryKey: keys.task(me, taskId) })
       if (me === 'guest') return // ответ гостя никуда не сохраняется
 
+      if (isCorrect) {
+        refreshReview()
+      }
       if (firstSolve) {
         queryClient.setQueryData(keys.numbers(me), (numbers) =>
           numbers?.map((n) => (n.code === code ? { ...n, solved: n.solved + 1 } : n)),
@@ -369,6 +377,7 @@ export function useInvalidate() {
 
     /** Пробник завершён: результат уже известен, всё остальное могло измениться. */
     examFinished(id, result) {
+      queryClient.invalidateQueries({ queryKey: ['exam', me, 'one'] })
       if (result) queryClient.setQueryData(keys.exam(me, id), result)
       queryClient.setQueryData(keys.examCurrent(me), null)
       for (const key of [keys.examHistory(me), keys.stats(me), keys.rank(me), keys.achievements(me), keys.numbers(me),
@@ -386,7 +395,10 @@ export function useInvalidate() {
       for (const key of [keys.stats(me), keys.rank(me), keys.achievements(me), keys.numbers(me), ['tasks', me]]) {
         queryClient.invalidateQueries({ queryKey: key })
       }
-      if (isCorrect) queryClient.invalidateQueries({ queryKey: ['rating', me] })
+      if (isCorrect) {
+        queryClient.invalidateQueries({ queryKey: ['rating', me] })
+        refreshReview()
+      }
       queryClient.invalidateQueries({ queryKey: ['admin-homework', me] }) // админ мог прислать домашку себе
     },
 
@@ -424,18 +436,9 @@ export function useInvalidate() {
 
     /** Админ изменил банк задач: списки номеров и задач у всех страниц устарели. */
     bankChanged() {
-      for (const key of [['numbers'], ['tasks'], ['admin-tasks'], ['stats']]) {
+      for (const key of [['numbers'], ['tasks'], ['admin-tasks'], ['stats'], ['exam', me]]) {
         queryClient.invalidateQueries({ queryKey: key })
       }
     },
   }
-}
-
-export function useExamAnalytics(count, mode) {
-  const me = useMe()
-  return useQuery({
-    queryKey: ['exam', me, 'analytics', count, mode],
-    queryFn: () => api.getExamAnalytics(count, mode),
-    staleTime: 0,
-  })
 }

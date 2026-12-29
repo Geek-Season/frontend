@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import ReviewSession, { ReviewProgress } from '../components/ReviewSession.jsx'
 import { Link, Navigate, useParams } from 'react-router-dom'
 
 import { useAuth } from '../auth.jsx'
@@ -9,8 +11,6 @@ import { useExam } from '../queries.js'
 export default function ExamResultPage() {
   const { id } = useParams()
   const { user, checking } = useAuth()
-  // Завершённый пробник не меняется — после первого открытия разбор показывается из кэша.
-  // Сразу после «Завершить» результат уже в кэше: страница открывается без запроса.
   const examQuery = useExam(id)
   const exam = examQuery.data ?? null
   const error = examQuery.error?.message
@@ -21,29 +21,73 @@ export default function ExamResultPage() {
   if (!exam) return <p className="muted">Загрузка…</p>
   if (!exam.finished_at) return <Navigate to="/exam" replace /> // ещё идёт
 
+  return <Result key={id} exam={exam} />
+}
+
+function Result({ exam }) {
+  const [session, setSession] = useState(null)
+  const [filter, setFilter] = useState(() => exam.items.some(i => !i.is_correct && i.answer) ? 'Ошибки' : 'Все')
+  useEffect(() => { window.scrollTo(0, 0) }, [session])
+  if (session) return <ReviewSession exam={exam} items={session} onExit={() => setSession(null)} />
+
+  const groups = {
+    Все: exam.items,
+    Ошибки: exam.items.filter(i => !i.is_correct && i.answer),
+    Пропуски: exam.items.filter(i => !i.is_correct && !i.answer),
+    Верные: exam.items.filter(i => i.is_correct),
+  }
+  const points = items => items.reduce((sum, i) => sum + i.points, 0)
+  const wrong = points(groups.Ошибки)
+  const skipped = points(groups.Пропуски)
   const minutes = Math.max(1, Math.round((new Date(exam.finished_at) - new Date(exam.started_at)) / 60000))
   return (
     <section>
       <div className="ke-actions">
-        <h1>Результаты</h1>
-        <Link to="/analytics">Аналитика пробников →</Link>
+        <h1>Результаты пробника</h1>
         <Link to="/exam" className="btn">К пробникам →</Link>
       </div>
-      <p className="muted">{exam.variant_title || 'Случайный вариант'} · {new Date(exam.started_at).toLocaleDateString('ru-RU')} · {minutes} мин</p>
-      <div className="ke-actions panel">
-        <div>Тестовый балл<strong className="ke-highlight">{exam.test_score_approximate ? '≈' : ''}{exam.test_score} / 100</strong></div>
-        <div>Первичный балл<strong>{exam.primary_score} / {exam.max_score}</strong></div>
-        <div>Дано ответов<strong>{exam.answered} / {exam.items.length}</strong></div>
+      <p className="muted exam-caption">{exam.variant_title || 'Случайный вариант'} · {new Date(exam.started_at).toLocaleDateString('ru-RU')} · {minutes} мин</p>
+      <div className="panel">
+        <div className="exam-metrics">
+          <div>Тестовый балл<strong className="ke-highlight">{exam.test_score_approximate ? '≈' : ''}{exam.test_score} / 100</strong></div>
+          <div>Первичный балл<strong>{exam.primary_score} / {exam.max_score}</strong></div>
+          <div>Дано ответов<strong>{exam.answered} / {exam.items.length}</strong></div>
+        </div>
+        <div className="exam-track exam-loss" aria-hidden="true">
+          {!!exam.primary_score && <i className="done" style={{ flex: exam.primary_score }} />}
+          {!!wrong && <i style={{ flex: wrong, background: 'var(--bad)' }} />}
+          {!!skipped && <i style={{ flex: skipped, background: 'var(--muted)' }} />}
+        </div>
+        <div className="ke-actions small">
+          <span className="exam-ok">✓ Набрано {exam.primary_score}</span>
+          <span className="error">Ошибки {wrong ? `−${wrong}` : 0}</span>
+          <span className="muted">Пропуски {skipped ? `−${skipped}` : 0}</span>
+        </div>
       </div>
-      <div className="ke-pair ke-results">
-        {[exam.items.slice(0,18), exam.items.slice(18)].map((items,k) => items.length > 0 && <table key={k}>
-          <thead><tr><th>№</th><th>Балл</th><th>Ваш ответ</th><th>Верный ответ</th></tr></thead>
-          <tbody>{items.map(i => <tr key={i.position}>
-            <td>{i.exam_number}</td><td style={{color:i.is_correct?'var(--ok)':i.answer?'var(--bad)':'var(--muted)'}}>{i.is_correct ? i.points : 0}</td>
-            <td>{formatAnswer(i,i.answer)}</td><td>{formatAnswer(i,i.correct_answer)}</td>
-          </tr>)}</tbody>
-        </table>)}
-      </div>
+      {exam.review?.length > 0 && (
+        <div className="panel">
+          <h2 className="panel__title">Работа над ошибками</h2>
+          <ReviewProgress items={exam.review} />
+          {[false, true].map(skip => {
+            const items = exam.review.filter(i => i.skipped === skip)
+            if (!items.length) return null
+            return (
+              <div className="ke-actions exam-group" key={String(skip)}>
+                <div>
+                  <b className={skip ? 'muted' : 'error'}>{skip ? 'Пропуски' : 'Ошибки'}</b>
+                  {items.map(i => <span key={i.position} className={i.solved ? 'exam-ok' : ''}>
+                    {i.solved && '✓ '}№{i.code}{!i.available && ' (архив)'}
+                  </span>)}
+                </div>
+                {items.some(i => !i.solved && i.available) &&
+                  <button className={skip ? 'btn btn--ghost' : 'btn'} onClick={() => setSession(items)}>
+                    {skip ? 'Решить пропущенные' : 'Исправить ошибки →'}
+                  </button>}
+              </div>
+            )
+          })}
+        </div>
+      )}
 
       {exam.calibrated_now && (
         <p className="notice">
@@ -69,11 +113,19 @@ export default function ExamResultPage() {
       )}
 
       <div className="panel">
-        <h2 className="panel__title">Разбор</h2>
-        {exam.items.map((i) => (
-          <details key={i.position} className={`review ${i.is_correct ? 'review--ok' : 'review--bad'}`}>
+        <h2 className="panel__title">Разбор заданий</h2>
+        <div className="exam-filters">
+          {Object.entries(groups).map(([name, items]) => (
+            <button key={name} className="btn btn--ghost" disabled={!items.length}
+              aria-pressed={filter === name} onClick={() => setFilter(name)}>
+              {name} · {items.length}
+            </button>
+          ))}
+        </div>
+        {groups[filter].map((i) => (
+          <details key={i.position} className={`review ${i.is_correct ? 'review--ok' : i.answer ? 'review--bad' : 'muted'}`}>
             <summary>
-              <span className="review__mark">{i.is_correct ? '✓' : '✗'}</span>
+              <span className="review__mark">{i.is_correct ? '✓' : i.answer ? '✗' : '–'}</span>
               <span className="review__number">№ {i.exam_number}</span>
               <span className="review__title muted">{i.title}</span>
               <span className="review__answers">
@@ -86,6 +138,11 @@ export default function ExamResultPage() {
             <TaskMedia task={i} />
             {i.question && <div className="part__question"><span className="part__number">{i.exam_number}</span><Markdown text={i.question} /></div>}
             {i.explanation && <Markdown className="verdict__explanation" text={i.explanation} />}
+            {exam.review?.some(r => r.position === i.position && r.available && !r.solved) && (
+              <p><button className="btn btn--ghost" onClick={() => setSession(exam.review.filter(r => r.position === i.position))}>
+                Решить ещё раз →
+              </button></p>
+            )}
             {trainingCode(i) != null && (
               <Link to={`/tasks/${trainingCode(i)}`} className="small">Задачи номера {trainingCode(i)} →</Link>
             )}
@@ -104,9 +161,4 @@ function cardCode(item) {
 // null означает архив; только отсутствие поля включает совместимость со старым API.
 function trainingCode(item) {
   return item.task_number === undefined ? cardCode(item) : item.task_number
-}
-
-function formatAnswer(item, text) {
-  if (!text) return '—'
-  return ['25', '27'].includes(item.exam_number) ? text.match(/\S+(?:\s+\S+)?/g)?.join('\n') : text
 }
