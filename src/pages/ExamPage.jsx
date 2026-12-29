@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import { Answer, Downloads, rowCount, Zoom } from '../components/ExamControls.jsx'
+import ExamHistory from '../components/ExamHistory.jsx'
+import ReviewSession from '../components/ReviewSession.jsx'
 import PythonEditor from '../components/PythonEditor.jsx'
 import './exam.css'
 import { finishExam, getMe, saveExamAnswer, startExam } from '../api.js'
@@ -34,7 +36,8 @@ export default function ExamPage() {
 function ExamStart({ onStarted }) {
   const { user } = useAuth()
   const entrance = !user.rank // ранга ещё нет — этот пробник входной: по нему определится первый ранг
-  const history = useExamHistory().data ?? [] // из кэша; обновляется после каждого завершённого пробника
+  const history = useExamHistory()
+  const [review, setReview] = useState(null)
   const catalog = useExamVariants()
   const [choice, setChoice] = useState(null)
   const minutes = catalog.data?.duration_minutes ?? 235
@@ -52,6 +55,7 @@ function ExamStart({ onStarted }) {
     }
   }
 
+  if (review) return <ReviewSession exam={review} onExit={() => setReview(null)} />
   if (choice !== null) return <section className="ke-prep">
     <h1>Подготовка</h1>
     <div className="panel">
@@ -87,38 +91,10 @@ function ExamStart({ onStarted }) {
           </div>
         </div>
       </div>
-      {history.length > 0 && (
-        <div className="panel">
-          <h2 className="panel__title">Мои пробники</h2>
-          {history.length > 1 && <HistoryChart history={history}/>}
-          <ul className="recent">
-            {history.map((h) => (
-              <li key={h.id} className="recent__row exam-history__row">
-                <span className="exam-history__score">
-                  {h.test_score_approximate ? '≈' : ''}{h.test_score}
-                  <span className="muted small"> тест. · {h.primary_score}/{h.max_score} перв.</span>
-                </span>
-                <span className="muted small">{h.variant_title ?? 'Случайный вариант'} · {formatDateTime(h.started_at)}</span>
-                <Link to={`/exam/${h.id}`} className="recent__task">Разбор →</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {history.isError && <p role="alert">Не удалось загрузить историю. <button className="btn btn--ghost" onClick={() => history.refetch()}>Повторить</button></p>}
+      <ExamHistory history={history.data ?? []} onStart={setReview} />
     </section>
   )
-}
-
-function HistoryChart({history}) {
-  const points = history.slice(0, 10).reverse().map((h,i,a) => ({
-    x: 25 + i * 550 / (a.length - 1), y: 112 - h.test_score * 0.88, score: h.test_score, id: h.id,
-  }))
-  return <svg className="ke-chart" viewBox="0 0 600 125" role="img" aria-label="Последние пробники от старых к новым">
-    <path d="M25 35H575M25 75H575M25 112H575" stroke="var(--border)"/>
-    <polyline points={points.map(p => p.x+','+p.y).join(' ')} fill="none" stroke="var(--lime)" strokeWidth="2"/>
-    {points.map(p => <g key={p.id} fill="var(--lime)"><circle cx={p.x} cy={p.y} r="4"/>
-      <text x={p.x} y={p.y-9} textAnchor="middle">{p.score}</text></g>)}
-  </svg>
 }
 
 // ---------- Идущий пробник ----------
@@ -295,10 +271,4 @@ function formatLeft(ms) {
   const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0')
   const s = String(total % 60).padStart(2, '0')
   return `${String(h).padStart(2, '0')}:${m}:${s}`
-}
-
-export function formatDateTime(iso) {
-  return new Date(iso).toLocaleString('ru-RU', {
-    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-  })
 }

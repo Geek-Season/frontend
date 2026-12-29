@@ -7,9 +7,9 @@
 .ke-prep { max-width:620px; margin:6vh auto }
 .ke-prep h1 { margin-bottom:18px }
 .ke-highlight { color:var(--lime); font-size:1.3em }
-.ke-results table, .ke-grid table { border-collapse:collapse; text-align:center; font-size:13px; width:100%; background:var(--surface) }
-.ke-results :is(td,th), .ke-grid :is(td,th) { border:1px solid #394057; padding:4px; white-space:pre-line; overflow-wrap:anywhere }
-.ke-results th, .ke-grid th { background:var(--surface-2); font-weight:500 }
+.ke-grid table { border-collapse:collapse; text-align:center; font-size:13px; width:100%; background:var(--surface) }
+.ke-grid :is(td,th) { border:1px solid #394057; padding:4px; white-space:pre-line; overflow-wrap:anywhere }
+.ke-grid th { background:var(--surface-2); font-weight:500 }
 .ke { position:fixed; inset:0; z-index:20; background:var(--bg); display:flex; flex-direction:column; font-size:16px }
 .ke-head, .ke-main footer { background:var(--surface); padding:12px 20px; font-size:14px; border-bottom:1px solid var(--border) }
 .ke-head .logo { margin-right:12px }
@@ -77,4 +77,40 @@
   .ke-inline { min-width:0; gap:4px }
   .ke-main footer { padding:6px }
   .ke-grid .ke-actions { gap:4px }
+}
+
+/* История и разбор пробников */
+.exam-caption { margin-bottom:16px }
+.review__answers { min-width:0; overflow-wrap:anywhere; white-space:pre-line }
+.exam-entry { display:grid; grid-template-columns:1fr 1.15fr auto; align-items:center; gap:20px; overflow-wrap:anywhere }
+.exam-entry .ke-actions { gap:10px }
+.exam-entry .btn, .exam-filters .btn { font-size:13px; padding:9px 13px }
+.exam-link { color:var(--accent-strong); white-space:nowrap; margin-left:auto }
+.exam-link:hover { text-decoration:underline }
+.exam-score { font:700 21px var(--mono) }
+.exam-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; color:var(--muted); font-size:13px }
+.exam-metrics strong { display:block; font:700 24px/1.5 var(--mono) }
+.exam-metrics strong:not(.ke-highlight) { color:var(--text) }
+.exam-metrics small { font-size:15px }
+.exam-ok { color:var(--ok) }
+.exam-track { display:flex; gap:4px; height:7px; margin-top:8px }
+.exam-track i { flex:1; border-radius:4px; background:#343c55 }
+.exam-track .done { background:var(--ok) }
+.exam-loss { margin:16px 0 8px; height:9px }
+.exam-group { margin-top:16px }
+.exam-group > div { display:flex; gap:10px; flex-wrap:wrap; flex:1 1 260px }
+.exam-filters { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px }
+.exam-filters [aria-pressed=true] { color:#c7bcff; background:#352f57; border-color:var(--accent) }
+.ke-chart a:hover, .ke-chart a:focus { fill:var(--text) }
+@media(max-width:800px) {
+  .exam-entry { grid-template-columns:1fr 1fr; gap:12px }
+  .exam-entry > .ke-actions { grid-column:1/-1 }
+}
+@media(max-width:560px) {
+  .exam-entry { grid-template-columns:1fr }
+  .exam-metrics { font-size:12px }
+  .exam-metrics strong { font-size:clamp(14px,4vw,20px) }
+  .exam-metrics small { font-size:12px }
+  .ke-chart text { font-size:24px }
+  .exam-filters .btn { flex:1 0 42%; padding:10px 4px }
 }
